@@ -141,6 +141,64 @@ resource "aws_lexv2models_bot_locale" "lex_locale" {
   }
 }
 
+locals {
+  # Lex provider returns default prompt attempt specs; define them explicitly to avoid drift.
+  lex_prompt_attempts_all = {
+    Initial = {
+      allow_audio_input     = true
+      allow_dtmf_input      = true
+      allow_interrupt       = true
+      audio_start_timeout   = 4000
+      audio_end_timeout     = 640
+      audio_max_length_ms   = 15000
+      dtmf_deletion_char    = "*"
+      dtmf_end_char         = "#"
+      dtmf_end_timeout_ms   = 5000
+      dtmf_max_length       = 513
+      text_start_timeout_ms = 30000
+    }
+    Retry1 = {
+      allow_audio_input     = false
+      allow_dtmf_input      = true
+      allow_interrupt       = true
+      audio_start_timeout   = 4000
+      audio_end_timeout     = 640
+      audio_max_length_ms   = 15000
+      dtmf_deletion_char    = "*"
+      dtmf_end_char         = "#"
+      dtmf_end_timeout_ms   = 5000
+      dtmf_max_length       = 513
+      text_start_timeout_ms = 30000
+    }
+    Retry2 = {
+      allow_audio_input     = false
+      allow_dtmf_input      = true
+      allow_interrupt       = true
+      audio_start_timeout   = 4000
+      audio_end_timeout     = 640
+      audio_max_length_ms   = 15000
+      dtmf_deletion_char    = "*"
+      dtmf_end_char         = "#"
+      dtmf_end_timeout_ms   = 5000
+      dtmf_max_length       = 513
+      text_start_timeout_ms = 30000
+    }
+    Retry3 = {
+      allow_audio_input     = false
+      allow_dtmf_input      = true
+      allow_interrupt       = true
+      audio_start_timeout   = 4000
+      audio_end_timeout     = 640
+      audio_max_length_ms   = 15000
+      dtmf_deletion_char    = "*"
+      dtmf_end_char         = "#"
+      dtmf_end_timeout_ms   = 5000
+      dtmf_max_length       = 513
+      text_start_timeout_ms = 30000
+    }
+  }
+}
+
 resource "aws_lexv2models_intent" "create_order" {
   bot_id      = aws_lexv2models_bot.lex_bot.id
   bot_version = "DRAFT"
@@ -166,17 +224,53 @@ resource "aws_lexv2models_slot" "create_order_service_type" {
   bot_id       = aws_lexv2models_bot.lex_bot.id
   bot_version  = "DRAFT"
   locale_id    = aws_lexv2models_bot_locale.lex_locale.locale_id
-  intent_id    = aws_lexv2models_intent.create_order.id
+  intent_id    = aws_lexv2models_intent.create_order.intent_id
   name         = "service_type"
   slot_type_id = "AMAZON.AlphaNumeric"
 
   value_elicitation_setting {
     slot_constraint = "Required"
     prompt_specification {
-      max_retries = 2
+      max_retries               = 3
+      message_selection_strategy = "Random"
+      allow_interrupt           = true
       message_group {
         message {
           plain_text_message { value = "What service type do you need?" }
+        }
+      }
+
+      dynamic "prompt_attempts_specification" {
+        for_each = local.lex_prompt_attempts_all
+        content {
+          map_block_key = prompt_attempts_specification.key
+
+          allowed_input_types {
+            allow_audio_input = prompt_attempts_specification.value.allow_audio_input
+            allow_dtmf_input  = prompt_attempts_specification.value.allow_dtmf_input
+          }
+
+          audio_and_dtmf_input_specification {
+            start_timeout_ms = prompt_attempts_specification.value.audio_start_timeout
+
+            audio_specification {
+              end_timeout_ms = prompt_attempts_specification.value.audio_end_timeout
+              max_length_ms  = prompt_attempts_specification.value.audio_max_length_ms
+            }
+
+            dtmf_specification {
+              deletion_character = prompt_attempts_specification.value.dtmf_deletion_char
+              end_character      = prompt_attempts_specification.value.dtmf_end_char
+              end_timeout_ms     = prompt_attempts_specification.value.dtmf_end_timeout_ms
+              max_length         = prompt_attempts_specification.value.dtmf_max_length
+            }
+          }
+
+          text_input_specification {
+            start_timeout_ms = prompt_attempts_specification.value.text_start_timeout_ms
+          }
+
+          allow_interrupt = prompt_attempts_specification.value.allow_interrupt
         }
       }
     }
@@ -187,17 +281,53 @@ resource "aws_lexv2models_slot" "create_order_location" {
   bot_id       = aws_lexv2models_bot.lex_bot.id
   bot_version  = "DRAFT"
   locale_id    = aws_lexv2models_bot_locale.lex_locale.locale_id
-  intent_id    = aws_lexv2models_intent.create_order.id
+  intent_id    = aws_lexv2models_intent.create_order.intent_id
   name         = "location"
   slot_type_id = "AMAZON.City"
 
   value_elicitation_setting {
     slot_constraint = "Required"
     prompt_specification {
-      max_retries = 2
+      max_retries               = 3
+      message_selection_strategy = "Random"
+      allow_interrupt           = true
       message_group {
         message {
           plain_text_message { value = "In what city?" }
+        }
+      }
+
+      dynamic "prompt_attempts_specification" {
+        for_each = local.lex_prompt_attempts_all
+        content {
+          map_block_key = prompt_attempts_specification.key
+
+          allowed_input_types {
+            allow_audio_input = prompt_attempts_specification.value.allow_audio_input
+            allow_dtmf_input  = prompt_attempts_specification.value.allow_dtmf_input
+          }
+
+          audio_and_dtmf_input_specification {
+            start_timeout_ms = prompt_attempts_specification.value.audio_start_timeout
+
+            audio_specification {
+              end_timeout_ms = prompt_attempts_specification.value.audio_end_timeout
+              max_length_ms  = prompt_attempts_specification.value.audio_max_length_ms
+            }
+
+            dtmf_specification {
+              deletion_character = prompt_attempts_specification.value.dtmf_deletion_char
+              end_character      = prompt_attempts_specification.value.dtmf_end_char
+              end_timeout_ms     = prompt_attempts_specification.value.dtmf_end_timeout_ms
+              max_length         = prompt_attempts_specification.value.dtmf_max_length
+            }
+          }
+
+          text_input_specification {
+            start_timeout_ms = prompt_attempts_specification.value.text_start_timeout_ms
+          }
+
+          allow_interrupt = prompt_attempts_specification.value.allow_interrupt
         }
       }
     }
@@ -208,17 +338,53 @@ resource "aws_lexv2models_slot" "create_order_priority" {
   bot_id       = aws_lexv2models_bot.lex_bot.id
   bot_version  = "DRAFT"
   locale_id    = aws_lexv2models_bot_locale.lex_locale.locale_id
-  intent_id    = aws_lexv2models_intent.create_order.id
+  intent_id    = aws_lexv2models_intent.create_order.intent_id
   name         = "priority"
   slot_type_id = "AMAZON.AlphaNumeric"
 
   value_elicitation_setting {
     slot_constraint = "Optional"
     prompt_specification {
-      max_retries = 1
+      max_retries               = 3
+      message_selection_strategy = "Random"
+      allow_interrupt           = true
       message_group {
         message {
           plain_text_message { value = "Do you want to set a priority?" }
+        }
+      }
+
+      dynamic "prompt_attempts_specification" {
+        for_each = local.lex_prompt_attempts_all
+        content {
+          map_block_key = prompt_attempts_specification.key
+
+          allowed_input_types {
+            allow_audio_input = prompt_attempts_specification.value.allow_audio_input
+            allow_dtmf_input  = prompt_attempts_specification.value.allow_dtmf_input
+          }
+
+          audio_and_dtmf_input_specification {
+            start_timeout_ms = prompt_attempts_specification.value.audio_start_timeout
+
+            audio_specification {
+              end_timeout_ms = prompt_attempts_specification.value.audio_end_timeout
+              max_length_ms  = prompt_attempts_specification.value.audio_max_length_ms
+            }
+
+            dtmf_specification {
+              deletion_character = prompt_attempts_specification.value.dtmf_deletion_char
+              end_character      = prompt_attempts_specification.value.dtmf_end_char
+              end_timeout_ms     = prompt_attempts_specification.value.dtmf_end_timeout_ms
+              max_length         = prompt_attempts_specification.value.dtmf_max_length
+            }
+          }
+
+          text_input_specification {
+            start_timeout_ms = prompt_attempts_specification.value.text_start_timeout_ms
+          }
+
+          allow_interrupt = prompt_attempts_specification.value.allow_interrupt
         }
       }
     }
@@ -250,17 +416,53 @@ resource "aws_lexv2models_slot" "check_order_status_order_id" {
   bot_id       = aws_lexv2models_bot.lex_bot.id
   bot_version  = "DRAFT"
   locale_id    = aws_lexv2models_bot_locale.lex_locale.locale_id
-  intent_id    = aws_lexv2models_intent.check_order_status.id
+  intent_id    = aws_lexv2models_intent.check_order_status.intent_id
   name         = "order_id"
   slot_type_id = "AMAZON.AlphaNumeric"
 
   value_elicitation_setting {
     slot_constraint = "Required"
     prompt_specification {
-      max_retries = 2
+      max_retries               = 3
+      message_selection_strategy = "Random"
+      allow_interrupt           = true
       message_group {
         message {
           plain_text_message { value = "Provide your order id please." }
+        }
+      }
+
+      dynamic "prompt_attempts_specification" {
+        for_each = local.lex_prompt_attempts_all
+        content {
+          map_block_key = prompt_attempts_specification.key
+
+          allowed_input_types {
+            allow_audio_input = prompt_attempts_specification.value.allow_audio_input
+            allow_dtmf_input  = prompt_attempts_specification.value.allow_dtmf_input
+          }
+
+          audio_and_dtmf_input_specification {
+            start_timeout_ms = prompt_attempts_specification.value.audio_start_timeout
+
+            audio_specification {
+              end_timeout_ms = prompt_attempts_specification.value.audio_end_timeout
+              max_length_ms  = prompt_attempts_specification.value.audio_max_length_ms
+            }
+
+            dtmf_specification {
+              deletion_character = prompt_attempts_specification.value.dtmf_deletion_char
+              end_character      = prompt_attempts_specification.value.dtmf_end_char
+              end_timeout_ms     = prompt_attempts_specification.value.dtmf_end_timeout_ms
+              max_length         = prompt_attempts_specification.value.dtmf_max_length
+            }
+          }
+
+          text_input_specification {
+            start_timeout_ms = prompt_attempts_specification.value.text_start_timeout_ms
+          }
+
+          allow_interrupt = prompt_attempts_specification.value.allow_interrupt
         }
       }
     }
