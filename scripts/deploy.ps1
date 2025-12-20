@@ -1,5 +1,10 @@
-# Ejecutar Terraform desde el directorio correcto
-terraform -chdir=../infra/terraform init
-terraform -chdir=../infra/terraform validate
-terraform -chdir=../infra/terraform plan
-terraform -chdir=../infra/terraform apply -auto-approve
+# Ir al root del repo
+Set-Location "$PSScriptRoot\.."
+
+# Ir al directorio de Terraform
+Set-Location "infra\terraform"
+
+terraform init
+terraform validate
+terraform plan
+terraform apply -auto-approve
