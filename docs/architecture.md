@@ -8,9 +8,9 @@
 
 ## Flujo Principal
 
-Usuario → Lex V2 → Lambda → Servicios → Repositorio → DynamoDB
+Usuario -> Lex V2 -> Lambda -> Servicios -> Repositorio -> DynamoDB
 
-## Diseño Conversacional – Lex V2
+## Diseño Conversacional - Lex V2
 
 ### Intents Principales
 
@@ -36,5 +36,5 @@ Permitir al usuario registrar un pedido técnico.
 - description (FreeFormText, opcional)
 
 **Reglas:**
-- Si priority = crítica → escalar
-- Si faltan datos → repreguntar
+- Si priority = crítica -> escalar
+- Si faltan datos -> repreguntar

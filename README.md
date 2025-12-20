@@ -1,8 +1,7 @@
-```markdown
 # AWS Lex Enterprise Conversational Architecture
 
 ## Descripción General
-Este proyecto implementa una arquitectura conversacional de nivel enterprise utilizando AWS Lex V2 como interfaz de NLP, diseñada para demostrar criterios Senior de arquitectura cloud, infraestructura como código, seguridad, observabilidad y separación clara de responsabilidades. No se trata de un bot de demostración, sino de un componente productivo orientado a casos reales de negocio, defendible en contextos de entrevista técnica o revisión arquitectónica.
+Este proyecto implementa una arquitectura conversacional de nivel enterprise utilizando AWS Lex V2 como interfaz de NLP, diseñada para demostrar criterios senior de arquitectura cloud, infraestructura como código, seguridad, observabilidad y separación clara de responsabilidades. No es un bot de demostración, sino un componente productivo orientado a casos reales de negocio, defendible en contextos de entrevista técnica o revisión arquitectónica.
 
 ## Objetivo
 El objetivo principal es diseñar, desplegar y documentar una solución conversacional completa que permita gestionar pedidos, consultas de estado y reclamos técnicos, incorporando manejo de ambigüedad, validación avanzada de datos, escalamiento controlado y persistencia de información, todo desplegado mediante Terraform y siguiendo buenas prácticas de AWS.
@@ -29,5 +28,4 @@ La solución incluye logging estructurado en CloudWatch, métricas personalizada
 Toda la infraestructura se define en Terraform, permitiendo despliegues reproducibles, control de versiones y revisión clara de cambios. La estructura del código facilita la extensión futura hacia entornos múltiples o integración con pipelines CI/CD.
 
 ## Documentación y Enfoque Profesional
-El repositorio incluye documentación arquitectónica, decisiones técnicas y trade-offs explícitos. El enfoque del proyecto es demostrar capacidad de diseño y razonamiento arquitectónico, no únicamente conocimiento de servicios AWS individuales. Está pensado para ser presentado públicamente como muestra de experiencia Senior en arquitecturas cloud y serverless.
-```
+El repositorio incluye documentación arquitectónica, decisiones técnicas y trade-offs explícitos. El enfoque del proyecto es demostrar capacidad de diseño y razonamiento arquitectónico, no únicamente conocimiento de servicios AWS individuales. Está pensado para ser presentado públicamente como muestra de experiencia senior en arquitecturas cloud y serverless.
