@@ -34,3 +34,40 @@ El repositorio incluye documentación arquitectónica, decisiones técnicas y tr
 - Empaquetar Lambda: `pwsh scripts/build.ps1` (genera `backend/lambda/lambda.zip`)
 - Desplegar infraestructura: `pwsh scripts/deploy.ps1`
 - Destruir infraestructura: `pwsh scripts/destroy.ps1`
+
+## Lex V2: alcance de Terraform y operaciones imperativas
+AWS Lex V2 impone dependencias cruzadas entre intents, slots y prioridades que generan ciclos irresolubles en Terraform. Ademas, `build-bot-locale`, la creacion de versiones y la actualizacion de alias son acciones imperativas que no representan estado declarativo. Para mantener un despliegue estable:
+
+- Terraform solo define el bot en DRAFT, intents y slots **sin** `slot_priorities`, junto con IAM, Lambda y DynamoDB.
+- Terraform **no** construye locales, **no** crea versiones del bot y **no** actualiza alias.
+- Las operaciones de lifecycle de Lex se ejecutan con scripts de PowerShell + AWS CLI en `scripts/lex-ops/`.
+- Este enfoque de dos capas es un trade-off consciente: Terraform mantiene el baseline reproducible y auditable, mientras que los comandos imperativos resuelven los gaps del provider sin hacks de `depends_on` ni recreaciones de bot.
+
+### Instrucciones de ejecucion (exactas)
+Prerequisitos: AWS CLI autenticado (perfil o variables), permisos Lex V2, Lambda, IAM y DynamoDB. Opcional: `-Region` y `-Profile` si no usas el default.
+
+1. Desplegar con Terraform (solo DRAFT, sin prioridades ni lifecycle imperativo):
+   ```
+   pwsh scripts/deploy.ps1
+   ```
+
+2. Construir el locale (idempotente; si ya esta Built no hace nada):
+   ```
+   pwsh scripts/lex-ops/build-bot-locale.ps1 -BotId <bot-id> [-LocaleId en_US] [-Region <region>] [-Profile <perfil>]
+   ```
+
+3. Crear version del bot (requiere locale Built):
+   ```
+   pwsh scripts/lex-ops/create-bot-version.ps1 -BotId <bot-id> [-LocaleId en_US] [-Description "Release note"] [-Region <region>] [-Profile <perfil>]
+   ```
+
+4. Actualizar alias a la version creada (por id o nombre):
+   ```
+   # Usando alias ID
+   pwsh scripts/lex-ops/update-bot-alias.ps1 -BotId <bot-id> -BotAliasId <alias-id> -BotVersion <version> [-Region <region>] [-Profile <perfil>]
+
+   # O resolviendo por nombre
+   pwsh scripts/lex-ops/update-bot-alias.ps1 -BotId <bot-id> -BotAliasName <alias-name> -BotVersion <version> [-Region <region>] [-Profile <perfil>]
+   ```
+
+Orden recomendado: 1) deploy Terraform, 2) build locale, 3) create version, 4) update alias. No intentes manejar estos pasos via Terraform.

@@ -512,26 +512,6 @@ resource "aws_lexv2models_intent" "human_escalation" {
   depends_on = [aws_lexv2models_bot_locale.lex_locale]
 }
 
-resource "aws_lexv2models_bot_version" "lex_version" {
-  bot_id = aws_lexv2models_bot.lex_bot.id
-  locale_specification = {
-    (aws_lexv2models_bot_locale.lex_locale.locale_id) = {
-      source_bot_version = aws_lexv2models_bot_locale.lex_locale.bot_version
-    }
-  }
-
-  depends_on = [
-    aws_lexv2models_intent.create_order,
-    aws_lexv2models_intent.check_order_status,
-    aws_lexv2models_intent.create_ticket,
-    aws_lexv2models_intent.human_escalation,
-    aws_lexv2models_slot.create_order_service_type,
-    aws_lexv2models_slot.create_order_location,
-    aws_lexv2models_slot.create_order_priority,
-    aws_lexv2models_slot.check_order_status_order_id
-  ]
-}
-
 resource "aws_lambda_permission" "allow_lex" {
   statement_id  = "AllowExecutionFromLex"
   action        = "lambda:InvokeFunction"
