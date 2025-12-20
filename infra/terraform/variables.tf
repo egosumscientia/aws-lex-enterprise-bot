@@ -20,3 +20,8 @@ variable "lambda_function_name" {
   description = "Nombre de la función Lambda de Lex backend"
   default     = "lex-enterprise-backend"
 }
+
+variable "enable_slot_priority" {
+  type    = bool
+  default = false
+}

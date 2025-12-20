@@ -217,6 +217,30 @@ resource "aws_lexv2models_intent" "create_order" {
     utterance = "register a service order"
   }
 
+  dynamic "slot_priority" {
+    for_each = var.enable_slot_priority ? [1] : []
+    content {
+      priority = 1
+      slot_id  = aws_lexv2models_slot.create_order_service_type.slot_id
+    }
+  }
+
+  dynamic "slot_priority" {
+    for_each = var.enable_slot_priority ? [1] : []
+    content {
+      priority = 2
+      slot_id  = aws_lexv2models_slot.create_order_location.slot_id
+    }
+  }
+
+  dynamic "slot_priority" {
+    for_each = var.enable_slot_priority ? [1] : []
+    content {
+      priority = 3
+      slot_id  = aws_lexv2models_slot.create_order_priority.slot_id
+    }
+  }
+
   depends_on = [aws_lexv2models_bot_locale.lex_locale]
 }
 
@@ -407,6 +431,14 @@ resource "aws_lexv2models_intent" "check_order_status" {
 
   sample_utterance {
     utterance = "order status"
+  }
+
+  dynamic "slot_priority" {
+    for_each = var.enable_slot_priority ? [1] : []
+    content {
+      priority = 1
+      slot_id  = aws_lexv2models_slot.check_order_status_order_id.slot_id
+    }
   }
 
   depends_on = [aws_lexv2models_bot_locale.lex_locale]
