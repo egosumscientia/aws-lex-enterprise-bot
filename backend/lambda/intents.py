@@ -1,4 +1,5 @@
 import logging
+import re
 import uuid
 
 from metrics import conversation_context, log_metric
@@ -11,16 +12,16 @@ logger.setLevel(logging.INFO)
 def route_intent(event):
     intent_name = event["sessionState"]["intent"]["name"]
 
-    if intent_name == "CreateOrder":
+    if intent_matches(intent_name, "CreateOrder"):
         return handle_create_order(event)
 
-    if intent_name == "CheckOrderStatus":
+    if intent_matches(intent_name, "CheckOrderStatus"):
         return handle_check_order_status(event)
 
-    if intent_name == "CreateTicket":
+    if intent_matches(intent_name, "CreateTicket"):
         return handle_create_ticket(event)
 
-    if intent_name == "HumanEscalation":
+    if intent_matches(intent_name, "HumanEscalation"):
         return handle_human_escalation(event)
 
     return simple_message(event, "No comprendi tu solicitud. Puedes reformularla?")
@@ -142,3 +143,8 @@ def elicit_slot(event, slot_to_elicit, prompt):
 
 def intent_name(event):
     return event.get("sessionState", {}).get("intent", {}).get("name", "UnknownIntent")
+
+
+def intent_matches(intent_name, base_name):
+    pattern = rf"^{re.escape(base_name)}([_-].+)?$"
+    return re.match(pattern, intent_name) is not None

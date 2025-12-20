@@ -142,6 +142,12 @@ resource "aws_lexv2models_bot_locale" "lex_locale" {
 }
 
 locals {
+  intent_suffix_input            = trimspace(var.intent_suffix)
+  intent_suffix_clean            = replace(local.intent_suffix_input, "^[_-]+", "")
+  intent_suffix                  = local.intent_suffix_clean != "" ? local.intent_suffix_clean : formatdate("YYYYMMDDhhmmss", timestamp())
+  intent_name_create_order       = "CreateOrder_${local.intent_suffix}"
+  intent_name_check_order_status = "CheckOrderStatus_${local.intent_suffix}"
+
   lex_prompt_attempts_all = {
     Initial = {
       allow_audio_input     = true
@@ -202,7 +208,7 @@ resource "aws_lexv2models_intent" "create_order" {
   bot_id      = aws_lexv2models_bot.lex_bot.id
   bot_version = "DRAFT"
   locale_id   = aws_lexv2models_bot_locale.lex_locale.locale_id
-  name        = "CreateOrder"
+  name        = local.intent_name_create_order
 
   sample_utterance {
     utterance = "create an order"
@@ -214,6 +220,21 @@ resource "aws_lexv2models_intent" "create_order" {
 
   sample_utterance {
     utterance = "register a service order"
+  }
+
+  slot_priority {
+    priority = 1
+    slot_id  = aws_lexv2models_slot.create_order_service_type.slot_id
+  }
+
+  slot_priority {
+    priority = 2
+    slot_id  = aws_lexv2models_slot.create_order_location.slot_id
+  }
+
+  slot_priority {
+    priority = 3
+    slot_id  = aws_lexv2models_slot.create_order_priority.slot_id
   }
 
   depends_on = [aws_lexv2models_bot_locale.lex_locale]
@@ -394,7 +415,7 @@ resource "aws_lexv2models_intent" "check_order_status" {
   bot_id      = aws_lexv2models_bot.lex_bot.id
   bot_version = "DRAFT"
   locale_id   = aws_lexv2models_bot_locale.lex_locale.locale_id
-  name        = "CheckOrderStatus"
+  name        = local.intent_name_check_order_status
 
   sample_utterance {
     utterance = "check order status"
@@ -406,6 +427,11 @@ resource "aws_lexv2models_intent" "check_order_status" {
 
   sample_utterance {
     utterance = "order status"
+  }
+
+  slot_priority {
+    priority = 1
+    slot_id  = aws_lexv2models_slot.check_order_status_order_id.slot_id
   }
 
   depends_on = [aws_lexv2models_bot_locale.lex_locale]

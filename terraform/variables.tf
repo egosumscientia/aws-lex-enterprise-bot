@@ -17,6 +17,12 @@ variable "lambda_package" {
 
 variable "lambda_function_name" {
   type        = string
-  description = "Nombre de la función Lambda de Lex backend"
+  description = "Nombre de la funci▋ Lambda de Lex backend"
   default     = "lex-enterprise-backend"
+}
+
+variable "intent_suffix" {
+  type        = string
+  description = "Sufijo opcional para nombres de intents (ej. _v1 o timestamp). Si vacio, se genera uno con timestamp()"
+  default     = ""
 }

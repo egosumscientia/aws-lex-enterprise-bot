@@ -23,7 +23,7 @@ def _stub_aws_modules():
 
 _stub_aws_modules()
 
-from intents import handle_create_order  # noqa: E402
+from intents import handle_check_order_status, handle_create_order, route_intent  # noqa: E402
 from intents import handle_create_ticket, handle_human_escalation  # noqa: E402
 
 
@@ -58,6 +58,38 @@ class TestIntents(unittest.TestCase):
         response = handle_human_escalation(event)
         self.assertIn("agente humano", response["messages"][0]["content"])
         self.assertEqual(response["sessionState"]["intent"]["state"], "Fulfilled")
+
+    @patch("intents.handle_create_order")
+    def test_route_intent_accepts_suffix_for_create_order(self, mock_handle):
+        event = {
+            "sessionState": {
+                "intent": {
+                    "name": "CreateOrder_202401010101",
+                    "slots": {},
+                },
+                "sessionAttributes": {},
+            }
+        }
+
+        route_intent(event)
+
+        mock_handle.assert_called_once_with(event)
+
+    @patch("intents.handle_check_order_status")
+    def test_route_intent_accepts_suffix_for_check_order_status(self, mock_handle):
+        event = {
+            "sessionState": {
+                "intent": {
+                    "name": "CheckOrderStatus_v1",
+                    "slots": {},
+                },
+                "sessionAttributes": {},
+            }
+        }
+
+        route_intent(event)
+
+        mock_handle.assert_called_once_with(event)
 
 
 if __name__ == "__main__":

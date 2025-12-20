@@ -38,3 +38,13 @@ output "slot_id_create_order_priority" {
 output "slot_id_check_order_status_order_id" {
   value = aws_lexv2models_slot.check_order_status_order_id.slot_id
 }
+
+output "intent_name_create_order" {
+  description = "Nombre del intent CreateOrder con sufijo/version"
+  value       = local.intent_name_create_order
+}
+
+output "intent_name_check_order_status" {
+  description = "Nombre del intent CheckOrderStatus con sufijo/version"
+  value       = local.intent_name_check_order_status
+}
