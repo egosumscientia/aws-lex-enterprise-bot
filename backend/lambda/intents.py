@@ -62,7 +62,7 @@ def handle_create_order(event):
 
 def handle_check_order_status(event):
     slots = event["sessionState"]["intent"].get("slots") or {}
-    order_id = slot_value(slots, "order_id")
+    order_id = slot_value(slots, "order_id") or slot_value(slots, "orderId")
 
     if not order_id:
         return simple_message(event, "Necesito el numero de pedido para consultarlo.", fulfillment_state="Failed")

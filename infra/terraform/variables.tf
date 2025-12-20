@@ -12,7 +12,7 @@ variable "metrics_namespace" {
 variable "lambda_package" {
   type        = string
   description = "Ruta al paquete ZIP de la Lambda"
-  default     = "../../backend/lambda.zip"
+  default     = "../../backend/lambda/lambda.zip"
 }
 
 variable "lambda_function_name" {

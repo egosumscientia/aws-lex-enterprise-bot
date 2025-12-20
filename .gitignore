@@ -42,3 +42,4 @@ Thumbs.db
 # Misc
 .env
 .env.*
+backend/lambda/lambda.zip

@@ -29,3 +29,8 @@ Toda la infraestructura se define en Terraform, permitiendo despliegues reproduc
 
 ## Documentación y Enfoque Profesional
 El repositorio incluye documentación arquitectónica, decisiones técnicas y trade-offs explícitos. El enfoque del proyecto es demostrar capacidad de diseño y razonamiento arquitectónico, no únicamente conocimiento de servicios AWS individuales. Está pensado para ser presentado públicamente como muestra de experiencia senior en arquitecturas cloud y serverless.
+
+## Empaquetado y despliegue rápido
+- Empaquetar Lambda: `pwsh scripts/build.ps1` (genera `backend/lambda/lambda.zip`)
+- Desplegar infraestructura: `pwsh scripts/deploy.ps1`
+- Destruir infraestructura: `pwsh scripts/destroy.ps1`

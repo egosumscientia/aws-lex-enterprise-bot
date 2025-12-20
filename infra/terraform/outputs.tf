@@ -17,3 +17,8 @@ output "metrics_namespace" {
   description = "Namespace usado para CloudWatch Embedded Metrics"
   value       = var.metrics_namespace
 }
+
+output "lex_bot_id" {
+  description = "ID del bot de Lex V2"
+  value       = aws_lexv2models_bot.lex_bot.id
+}
