@@ -1,16 +1,16 @@
-from services import OrderService, TicketService
-
-
 def route_intent(event):
     intent_name = event["sessionState"]["intent"]["name"]
 
     if intent_name == "CreateOrder":
-        return OrderService.create(event)
+        return {"status": "CreateOrder called"}
 
-    if intent_name == "CheckStatus":
-        return OrderService.status(event)
+    if intent_name == "CheckOrderStatus":
+        return {"status": "CheckOrderStatus called"}
 
     if intent_name == "CreateTicket":
-        return TicketService.create(event)
+        return {"status": "CreateTicket called"}
 
-    return fallback()
+    if intent_name == "HumanEscalation":
+        return {"status": "HumanEscalation called"}
+
+    return {"status": "Fallback"}
