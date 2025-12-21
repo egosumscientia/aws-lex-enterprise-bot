@@ -50,7 +50,7 @@ Prerequisitos: AWS CLI autenticado (perfil o variables), permisos Lex V2, Lambda
 - `<bot-id>`: `aws lexv2-models list-bots --region us-east-1 | ConvertFrom-Json | Select-Object -ExpandProperty botSummaries`  
   Salida esperada (minima): `@{botId=Z1ABCDEF12; botName=enterprise-lex-bot}` → BotId=`Z1ABCDEF12`.
 - `<version>`: es el valor devuelto por el script `create-bot-version.ps1` despues de llamar internamente a `aws lexv2-models create-bot-version`. El script imprime `BotVersion` en consola (ej: `1`).
-- `<alias-id>` / `<alias-name>`: `aws lexv2-models list-bot-aliases --bot-id <bot-id> --region us-east-1 --profile my-admin | ConvertFrom-Json | Select-Object -ExpandProperty botAliasSummaries`  
+- `<alias-id>` / `<alias-name>`: `aws lexv2-models list-bot-aliases --bot-id <bot-id> --region us-east-1 --profile default | ConvertFrom-Json | Select-Object -ExpandProperty botAliasSummaries`  
   Salida esperada: `@{botAliasId=A1BCD2EFG3; botAliasName=prod}` → BotAliasId=`A1BCD2EFG3`, BotAliasName=`prod`.
 - `<region>` y `<profile>`: corresponden a los flags estandar `--region` y `--profile` de AWS CLI; usalos solo si difieres del default.
 
@@ -63,22 +63,22 @@ Prerequisitos: AWS CLI autenticado (perfil o variables), permisos Lex V2, Lambda
 2. Construir el locale en DRAFT (idempotente; si ya esta Built no hace nada):
    ```
    # Ejemplo con valores ficticios ya resueltos
-   pwsh scripts/lex-ops/build-bot-locale.ps1 -BotId Z1ABCDEF12 -LocaleId en_US -Region us-east-1 -Profile my-admin
+   pwsh scripts/lex-ops/build-bot-locale.ps1 -BotId Z1ABCDEF12 -LocaleId en_US -Region us-east-1 -Profile default
    ```
 
 3. Crear version del bot (requiere locale Built):
    ```
    # El script devuelve BotVersion (ej: 1) tras ejecutar aws lexv2-models create-bot-version
-   pwsh scripts/lex-ops/create-bot-version.ps1 -BotId Z1ABCDEF12 -LocaleId en_US -Description "Release 2024-05-15" -Region us-east-1 -Profile my-admin
+   pwsh scripts/lex-ops/create-bot-version.ps1 -BotId Z1ABCDEF12 -LocaleId en_US -Description "Release 2024-05-15" -Region us-east-1 -Profile default
    ```
 
 4. Actualizar alias a la version creada (por id o nombre):
    ```
    # Usando alias ID
-   pwsh scripts/lex-ops/update-bot-alias.ps1 -BotId Z1ABCDEF12 -BotAliasId A1BCD2EFG3 -BotVersion 1 -Region us-east-1 -Profile my-admin
+   pwsh scripts/lex-ops/update-bot-alias.ps1 -BotId Z1ABCDEF12 -BotAliasId A1BCD2EFG3 -BotVersion 1 -Region us-east-1 -Profile default
 
    # O resolviendo por nombre
-   pwsh scripts/lex-ops/update-bot-alias.ps1 -BotId Z1ABCDEF12 -BotAliasName prod -BotVersion 1 -Region us-east-1 -Profile my-admin
+   pwsh scripts/lex-ops/update-bot-alias.ps1 -BotId Z1ABCDEF12 -BotAliasName prod -BotVersion 1 -Region us-east-1 -Profile default
    ```
 
 Orden recomendado: 1) deploy Terraform, 2) build locale, 3) create version, 4) update alias. No intentes manejar estos pasos via Terraform.
