@@ -44,30 +44,41 @@ AWS Lex V2 impone dependencias cruzadas entre intents, slots y prioridades que g
 - Este enfoque de dos capas es un trade-off consciente: Terraform mantiene el baseline reproducible y auditable, mientras que los comandos imperativos resuelven los gaps del provider sin hacks de `depends_on` ni recreaciones de bot.
 
 ### Instrucciones de ejecucion (exactas)
-Prerequisitos: AWS CLI autenticado (perfil o variables), permisos Lex V2, Lambda, IAM y DynamoDB. Opcional: `-Region` y `-Profile` si no usas el default.
+Prerequisitos: AWS CLI autenticado (perfil o variables), permisos Lex V2, Lambda, IAM y DynamoDB. `-Region` y `-Profile` son opcionales y equivalen a los parametros estandar de AWS CLI (usa solo si necesitas overridear el default). El locale siempre se construye sobre el estado DRAFT del bot usando el `BotId`.
 
+#### Como resolver cada placeholder
+- `<bot-id>`: `aws lexv2-models list-bots --region us-east-1 | ConvertFrom-Json | Select-Object -ExpandProperty botSummaries`  
+  Salida esperada (minima): `@{botId=Z1ABCDEF12; botName=enterprise-lex-bot}` → BotId=`Z1ABCDEF12`.
+- `<version>`: es el valor devuelto por el script `create-bot-version.ps1` despues de llamar internamente a `aws lexv2-models create-bot-version`. El script imprime `BotVersion` en consola (ej: `1`).
+- `<alias-id>` / `<alias-name>`: `aws lexv2-models list-bot-aliases --bot-id <bot-id> --region us-east-1 --profile my-admin | ConvertFrom-Json | Select-Object -ExpandProperty botAliasSummaries`  
+  Salida esperada: `@{botAliasId=A1BCD2EFG3; botAliasName=prod}` → BotAliasId=`A1BCD2EFG3`, BotAliasName=`prod`.
+- `<region>` y `<profile>`: corresponden a los flags estandar `--region` y `--profile` de AWS CLI; usalos solo si difieres del default.
+
+#### Ejecucion ordenada
 1. Desplegar con Terraform (solo DRAFT, sin prioridades ni lifecycle imperativo):
    ```
    pwsh scripts/deploy.ps1
    ```
 
-2. Construir el locale (idempotente; si ya esta Built no hace nada):
+2. Construir el locale en DRAFT (idempotente; si ya esta Built no hace nada):
    ```
-   pwsh scripts/lex-ops/build-bot-locale.ps1 -BotId <bot-id> [-LocaleId en_US] [-Region <region>] [-Profile <perfil>]
+   # Ejemplo con valores ficticios ya resueltos
+   pwsh scripts/lex-ops/build-bot-locale.ps1 -BotId Z1ABCDEF12 -LocaleId en_US -Region us-east-1 -Profile my-admin
    ```
 
 3. Crear version del bot (requiere locale Built):
    ```
-   pwsh scripts/lex-ops/create-bot-version.ps1 -BotId <bot-id> [-LocaleId en_US] [-Description "Release note"] [-Region <region>] [-Profile <perfil>]
+   # El script devuelve BotVersion (ej: 1) tras ejecutar aws lexv2-models create-bot-version
+   pwsh scripts/lex-ops/create-bot-version.ps1 -BotId Z1ABCDEF12 -LocaleId en_US -Description "Release 2024-05-15" -Region us-east-1 -Profile my-admin
    ```
 
 4. Actualizar alias a la version creada (por id o nombre):
    ```
    # Usando alias ID
-   pwsh scripts/lex-ops/update-bot-alias.ps1 -BotId <bot-id> -BotAliasId <alias-id> -BotVersion <version> [-Region <region>] [-Profile <perfil>]
+   pwsh scripts/lex-ops/update-bot-alias.ps1 -BotId Z1ABCDEF12 -BotAliasId A1BCD2EFG3 -BotVersion 1 -Region us-east-1 -Profile my-admin
 
    # O resolviendo por nombre
-   pwsh scripts/lex-ops/update-bot-alias.ps1 -BotId <bot-id> -BotAliasName <alias-name> -BotVersion <version> [-Region <region>] [-Profile <perfil>]
+   pwsh scripts/lex-ops/update-bot-alias.ps1 -BotId Z1ABCDEF12 -BotAliasName prod -BotVersion 1 -Region us-east-1 -Profile my-admin
    ```
 
 Orden recomendado: 1) deploy Terraform, 2) build locale, 3) create version, 4) update alias. No intentes manejar estos pasos via Terraform.

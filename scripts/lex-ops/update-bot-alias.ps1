@@ -4,7 +4,7 @@ param(
   [string]$BotAliasName,
   [Parameter(Mandatory = $true)][string]$BotVersion,
   [string]$Region,
-  [string]$Profile
+  [string]$AwsProfile
 )
 
 if (-not $BotAliasId -and -not $BotAliasName) {
@@ -12,21 +12,21 @@ if (-not $BotAliasId -and -not $BotAliasName) {
 }
 
 function Invoke-Aws {
-  param([string[]]$Args)
-  $psi = $Args
+  param([string[]]$AwsCliArgs)
+  $psi = $AwsCliArgs
   aws @psi
 }
 
 function Add-CommonArgs {
-  param([string[]]$Args)
-  if ($Region) { $Args += @("--region", $Region) }
-  if ($Profile) { $Args += @("--profile", $Profile) }
-  return $Args
+  param([string[]]$BaseArgs)
+  if ($Region) { $BaseArgs += @("--region", $Region) }
+  if ($AwsProfile) { $BaseArgs += @("--profile", $AwsProfile) }
+  return $BaseArgs
 }
 
 if (-not $BotAliasId) {
   $listArgs = Add-CommonArgs @("lexv2-models", "list-bot-aliases", "--bot-id", $BotId)
-  $aliases = Invoke-Aws -Args $listArgs | ConvertFrom-Json
+  $aliases = Invoke-Aws -AwsCliArgs $listArgs | ConvertFrom-Json
   $resolved = $aliases.botAliasSummaries | Where-Object { $_.botAliasName -eq $BotAliasName } | Select-Object -First 1
   if (-not $resolved) {
     throw "Bot alias named '$BotAliasName' not found for bot $BotId."
@@ -35,7 +35,7 @@ if (-not $BotAliasId) {
 }
 
 $describeArgs = Add-CommonArgs @("lexv2-models", "describe-bot-alias", "--bot-id", $BotId, "--bot-alias-id", $BotAliasId)
-$alias = Invoke-Aws -Args $describeArgs | ConvertFrom-Json
+$alias = Invoke-Aws -AwsCliArgs $describeArgs | ConvertFrom-Json
 
 if ($alias.botVersion -eq $BotVersion) {
   Write-Host "Alias $($alias.botAliasName) already points to version $BotVersion. Nothing to do."
@@ -66,5 +66,5 @@ if ($alias.sentimentAnalysisSettings) {
 
 $updateArgs = Add-CommonArgs $updateArgs
 
-$updated = Invoke-Aws -Args $updateArgs | ConvertFrom-Json
+$updated = Invoke-Aws -AwsCliArgs $updateArgs | ConvertFrom-Json
 Write-Host "Alias $($updated.botAliasName) updated to version $($updated.botVersion) with status $($updated.botAliasStatus)."
