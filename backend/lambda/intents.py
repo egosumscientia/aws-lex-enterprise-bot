@@ -11,7 +11,8 @@ logger.setLevel(logging.INFO)
 
 def route_intent(event):
     safe_event = event if isinstance(event, dict) else {}
-    session_state = safe_event.get("sessionState") if isinstance(safe_event, dict) else {}
+    session_state = safe_event.get(
+        "sessionState") if isinstance(safe_event, dict) else {}
     if not isinstance(session_state, dict):
         session_state = {}
     intent = session_state.get("intent") or {}
@@ -38,7 +39,8 @@ def route_intent(event):
         return simple_message(safe_event, "No comprendi tu solicitud. Puedes reformularla?", fulfillment_state="Failed")
     except Exception as exc:  # pragma: no cover - seguridad adicional en runtime
         ctx = conversation_context(safe_event)
-        logger.exception("route_intent_failed", extra={"error": str(exc), **ctx})
+        logger.exception("route_intent_failed", extra={
+                         "error": str(exc), **ctx})
         log_metric(intent_name(safe_event), "Failures")
         return simple_message(safe_event, "No pudimos procesar tu solicitud.", fulfillment_state="Failed")
 
@@ -50,7 +52,8 @@ def handle_create_order(event):
             ctx = conversation_context(event)
             logger.info(
                 "order_escalated",
-                extra={"order_id": order["order_id"], "priority": order.get("priority"), **ctx},
+                extra={"order_id": order["order_id"],
+                       "priority": order.get("priority"), **ctx},
             )
             log_metric(intent_name(event), "Escalations")
             return simple_message(
@@ -72,19 +75,23 @@ def handle_create_order(event):
         )
     except Exception as exc:  # pragma: no cover - placeholder para logging
         ctx = conversation_context(event)
-        logger.exception("create_order_failed", extra={"error": str(exc), **ctx})
+        logger.exception("create_order_failed", extra={
+                         "error": str(exc), **ctx})
         log_metric(intent_name(event), "Failures")
         return simple_message(event, f"No pudimos crear el pedido: {exc}", fulfillment_state="Failed")
 
 
 def handle_check_order_status(event):
-    session_state = event.get("sessionState") if isinstance(event, dict) else {}
+    session_state = event.get(
+        "sessionState") if isinstance(event, dict) else {}
     if not isinstance(session_state, dict):
         session_state = {}
     intent = session_state.get("intent") or {}
     if not isinstance(intent, dict):
         intent = {}
     slots = intent.get("slots") or {}
+    intent_state = intent.get("state")
+    invocation_source = event.get("invocationSource")
 
     order_id = slot_value(slots, "order_id") or slot_value(slots, "orderId")
 
@@ -92,17 +99,38 @@ def handle_check_order_status(event):
         return elicit_slot(
             event,
             "order_id",
-            "Necesito el numero de pedido para consultarlo.",
+            "Necesito el número de pedido para consultarlo.",
         )
+
+    if invocation_source == "DialogCodeHook" and intent_state not in ("ReadyForFulfillment", "FulfillmentInProgress"):
+        return {
+            "sessionState": {
+                "sessionAttributes": session_state.get("sessionAttributes", {}),
+                "originatingRequestId": session_state.get("originatingRequestId"),
+                "intent": {**intent, "state": "ReadyForFulfillment", "slots": slots},
+                "dialogAction": {"type": "Delegate"},
+            }
+        }
 
     order = OrderService.get_status(order_id)
     if not order:
-        return simple_message(event, f"No encontre el pedido {order_id}.", fulfillment_state="Failed")
+        return simple_message(event, f"No encontré el pedido {order_id}.", fulfillment_state="Failed")
 
-    return simple_message(
-        event,
-        f"El pedido {order_id} esta en estado {order.get('status', 'desconocido')}.",
-    )
+    # Retorno correcto para Lex V2
+    return {
+        "sessionState": {
+            "sessionAttributes": session_state.get("sessionAttributes", {}),
+            "originatingRequestId": session_state.get("originatingRequestId"),
+            "intent": {**intent, "state": "Fulfilled", "slots": slots},
+            "dialogAction": {"type": "Close"},
+        },
+        "messages": [
+            {
+                "contentType": "PlainText",
+                "content": f"El pedido {order_id} está en estado {order.get('status', 'desconocido')}."
+            }
+        ],
+    }
 
 
 def slot_value(slots, name):
@@ -117,7 +145,8 @@ def slot_value(slots, name):
 
 
 def simple_message(event, content, fulfillment_state="Fulfilled"):
-    session_state = event.get("sessionState") if isinstance(event, dict) else {}
+    session_state = event.get(
+        "sessionState") if isinstance(event, dict) else {}
     if not isinstance(session_state, dict):
         session_state = {}
     intent = session_state.get("intent") or {}
@@ -163,7 +192,8 @@ def handle_human_escalation(event):
 
 
 def elicit_slot(event, slot_to_elicit, prompt):
-    session_state = event.get("sessionState") if isinstance(event, dict) else {}
+    session_state = event.get(
+        "sessionState") if isinstance(event, dict) else {}
     if not isinstance(session_state, dict):
         session_state = {}
     intent = session_state.get("intent") or {}
@@ -185,7 +215,8 @@ def elicit_slot(event, slot_to_elicit, prompt):
 
 
 def intent_name(event):
-    session_state = event.get("sessionState") if isinstance(event, dict) else {}
+    session_state = event.get(
+        "sessionState") if isinstance(event, dict) else {}
     if not isinstance(session_state, dict):
         session_state = {}
     intent = session_state.get("intent") or {}

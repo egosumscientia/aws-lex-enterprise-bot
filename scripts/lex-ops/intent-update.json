@@ -3,16 +3,19 @@
   "botVersion": "DRAFT",
   "localeId": "en_US",
   "intentId": "EFBHTHFS5L",
-  "intentName": "CheckOrderStatus_20251222113239454_2a24e6484c901651634d1a8bb7",
+  "intentName": "CheckOrderStatus_20251222174952",
+
   "sampleUtterances": [
     { "utterance": "check order status" },
     { "utterance": "what is the status of my order" },
     { "utterance": "order status" }
   ],
-  "slotPriorities": [
-    {
-      "slotId": "BXGADOO2BQ",
-      "priority": 1
-    }
-  ]
+
+  "fulfillmentCodeHook": {
+    "enabled": true
+  },
+
+  "fulfillmentLambda": {
+    "lambdaArn": "arn:aws:lambda:us-east-1:800917983494:function:lex-enterprise-backend"
+  }
 }
