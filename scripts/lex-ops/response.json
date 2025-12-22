@@ -1,0 +1,1 @@
+{"sessionState": {"sessionAttributes": {}, "originatingRequestId": null, "intent": {"name": "CheckOrderStatus_test", "slots": {}, "state": "InProgress"}, "dialogAction": {"type": "ElicitSlot", "slotToElicit": "order_id"}}, "messages": [{"contentType": "PlainText", "content": "Necesito el numero de pedido para consultarlo."}]}

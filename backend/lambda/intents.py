@@ -10,21 +10,37 @@ logger.setLevel(logging.INFO)
 
 
 def route_intent(event):
-    intent_name = event["sessionState"]["intent"]["name"]
+    safe_event = event if isinstance(event, dict) else {}
+    session_state = safe_event.get("sessionState") if isinstance(safe_event, dict) else {}
+    if not isinstance(session_state, dict):
+        session_state = {}
+    intent = session_state.get("intent") or {}
+    if not isinstance(intent, dict):
+        intent = {}
 
-    if intent_matches(intent_name, "CreateOrder"):
-        return handle_create_order(event)
+    intent_name_value = intent.get("name")
+    if not intent_name_value or not isinstance(intent_name_value, str):
+        return simple_message(safe_event, "No pude determinar tu solicitud.", fulfillment_state="Failed")
 
-    if intent_matches(intent_name, "CheckOrderStatus"):
-        return handle_check_order_status(event)
+    try:
+        if intent_matches(intent_name_value, "CreateOrder"):
+            return handle_create_order(safe_event)
 
-    if intent_matches(intent_name, "CreateTicket"):
-        return handle_create_ticket(event)
+        if intent_matches(intent_name_value, "CheckOrderStatus"):
+            return handle_check_order_status(safe_event)
 
-    if intent_matches(intent_name, "HumanEscalation"):
-        return handle_human_escalation(event)
+        if intent_matches(intent_name_value, "CreateTicket"):
+            return handle_create_ticket(safe_event)
 
-    return simple_message(event, "No comprendi tu solicitud. Puedes reformularla?")
+        if intent_matches(intent_name_value, "HumanEscalation"):
+            return handle_human_escalation(safe_event)
+
+        return simple_message(safe_event, "No comprendi tu solicitud. Puedes reformularla?", fulfillment_state="Failed")
+    except Exception as exc:  # pragma: no cover - seguridad adicional en runtime
+        ctx = conversation_context(safe_event)
+        logger.exception("route_intent_failed", extra={"error": str(exc), **ctx})
+        log_metric(intent_name(safe_event), "Failures")
+        return simple_message(safe_event, "No pudimos procesar tu solicitud.", fulfillment_state="Failed")
 
 
 def handle_create_order(event):
@@ -62,11 +78,22 @@ def handle_create_order(event):
 
 
 def handle_check_order_status(event):
-    slots = event["sessionState"]["intent"].get("slots") or {}
+    session_state = event.get("sessionState") if isinstance(event, dict) else {}
+    if not isinstance(session_state, dict):
+        session_state = {}
+    intent = session_state.get("intent") or {}
+    if not isinstance(intent, dict):
+        intent = {}
+    slots = intent.get("slots") or {}
+
     order_id = slot_value(slots, "order_id") or slot_value(slots, "orderId")
 
     if not order_id:
-        return simple_message(event, "Necesito el numero de pedido para consultarlo.", fulfillment_state="Failed")
+        return elicit_slot(
+            event,
+            "order_id",
+            "Necesito el numero de pedido para consultarlo.",
+        )
 
     order = OrderService.get_status(order_id)
     if not order:
@@ -79,23 +106,32 @@ def handle_check_order_status(event):
 
 
 def slot_value(slots, name):
-    slot = slots.get(name) if slots else None
+    slot = slots.get(name) if isinstance(slots, dict) else None
     if not slot:
         return None
 
-    value = slot.get("value") or {}
+    value = slot.get("value") if isinstance(slot, dict) else {}
+    if not isinstance(value, dict):
+        value = {}
     return value.get("interpretedValue") or value.get("originalValue")
 
 
 def simple_message(event, content, fulfillment_state="Fulfilled"):
-    session_state = event.get("sessionState", {})
-    intent = session_state.get("intent", {})
+    session_state = event.get("sessionState") if isinstance(event, dict) else {}
+    if not isinstance(session_state, dict):
+        session_state = {}
+    intent = session_state.get("intent") or {}
+    if not isinstance(intent, dict):
+        intent = {}
+    intent_payload = {**intent, "state": fulfillment_state}
+    if not intent_payload.get("name"):
+        intent_payload["name"] = intent_name(event)
 
     return {
         "sessionState": {
             "sessionAttributes": session_state.get("sessionAttributes", {}),
             "originatingRequestId": session_state.get("originatingRequestId"),
-            "intent": {**intent, "state": fulfillment_state},
+            "intent": intent_payload,
             "dialogAction": {"type": "Close"},
         },
         "messages": [{"contentType": "PlainText", "content": content}],
@@ -127,14 +163,21 @@ def handle_human_escalation(event):
 
 
 def elicit_slot(event, slot_to_elicit, prompt):
-    session_state = event.get("sessionState", {})
-    intent = session_state.get("intent", {})
+    session_state = event.get("sessionState") if isinstance(event, dict) else {}
+    if not isinstance(session_state, dict):
+        session_state = {}
+    intent = session_state.get("intent") or {}
+    if not isinstance(intent, dict):
+        intent = {}
+    intent_payload = {**intent, "state": "InProgress"}
+    if not intent_payload.get("name"):
+        intent_payload["name"] = intent_name(event)
 
     return {
         "sessionState": {
             "sessionAttributes": session_state.get("sessionAttributes", {}),
             "originatingRequestId": session_state.get("originatingRequestId"),
-            "intent": {**intent, "state": "InProgress"},
+            "intent": intent_payload,
             "dialogAction": {"type": "ElicitSlot", "slotToElicit": slot_to_elicit},
         },
         "messages": [{"contentType": "PlainText", "content": prompt}],
@@ -142,7 +185,13 @@ def elicit_slot(event, slot_to_elicit, prompt):
 
 
 def intent_name(event):
-    return event.get("sessionState", {}).get("intent", {}).get("name", "UnknownIntent")
+    session_state = event.get("sessionState") if isinstance(event, dict) else {}
+    if not isinstance(session_state, dict):
+        session_state = {}
+    intent = session_state.get("intent") or {}
+    if not isinstance(intent, dict):
+        intent = {}
+    return intent.get("name", "UnknownIntent")
 
 
 def intent_matches(intent_name, base_name):
