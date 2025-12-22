@@ -6,17 +6,13 @@ param(
   [string]$Profile
 )
 
-function Invoke-Aws {
-  param([string[]]$Args)
-  $psi = $Args
-  aws @psi
-}
+$ErrorActionPreference = "Stop"
 
 $describeLocaleArgs = @("lexv2-models", "describe-bot-locale", "--bot-id", $BotId, "--bot-version", "DRAFT", "--locale-id", $LocaleId)
 if ($Region) { $describeLocaleArgs += @("--region", $Region) }
 if ($Profile) { $describeLocaleArgs += @("--profile", $Profile) }
 
-$locale = Invoke-Aws -Args $describeLocaleArgs | ConvertFrom-Json
+$locale = aws @describeLocaleArgs | ConvertFrom-Json
 $localeStatus = $locale.botLocaleStatus
 
 if ($localeStatus -notin @("Built", "ReadyExpressTesting")) {
@@ -27,9 +23,11 @@ $listArgs = @("lexv2-models", "list-bot-versions", "--bot-id", $BotId)
 if ($Region) { $listArgs += @("--region", $Region) }
 if ($Profile) { $listArgs += @("--profile", $Profile) }
 
-$versions = Invoke-Aws -Args $listArgs | ConvertFrom-Json
+$versions = aws @listArgs | ConvertFrom-Json
 $latestAvailable = $versions.botVersionSummaries |
-  Where-Object { $_.botStatus -eq "Available" } |
+  Where-Object {
+    $_.botStatus -eq "Available" -and $_.botVersion -ne "DRAFT"
+  } |
   Sort-Object { [int]$_.botVersion } -Descending |
   Select-Object -First 1
 
@@ -50,5 +48,5 @@ if ($Description) { $createArgs += @("--description", $Description) }
 if ($Region) { $createArgs += @("--region", $Region) }
 if ($Profile) { $createArgs += @("--profile", $Profile) }
 
-$created = Invoke-Aws -Args $createArgs | ConvertFrom-Json
+$created = aws @createArgs | ConvertFrom-Json
 Write-Host "Created bot version $($created.botVersion) with status $($created.botStatus)."

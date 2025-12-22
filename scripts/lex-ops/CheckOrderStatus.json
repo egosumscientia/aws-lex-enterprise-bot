@@ -1,0 +1,18 @@
+{
+  "botId": "YSHLBO3PDE",
+  "botVersion": "DRAFT",
+  "localeId": "en_US",
+  "intentId": "EFBHTHFS5L",
+  "intentName": "CheckOrderStatus_20251222113239454_2a24e6484c901651634d1a8bb7",
+  "sampleUtterances": [
+    { "utterance": "check order status" },
+    { "utterance": "what is the status of my order" },
+    { "utterance": "order status" }
+  ],
+  "slotPriorities": [
+    {
+      "slotId": "BXGADOO2BQ",
+      "priority": 1
+    }
+  ]
+}

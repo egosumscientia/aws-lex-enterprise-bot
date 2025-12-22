@@ -1,0 +1,21 @@
+{
+  "botId": "YSHLBO3PDE",
+  "botVersion": "DRAFT",
+  "localeId": "en_US",
+  "intentId": "UXWSZ9GQQO",
+  "intentName": "CreateOrder_20251222113239454_2a24e6484c901651634d1a8bb7",
+  "slotPriorities": [
+    {
+      "slotId": "AP7MJS9BDI",
+      "priority": 1
+    },
+    {
+      "slotId": "SA74UF13R3",
+      "priority": 2
+    },
+    {
+      "slotId": "8OJA7WKKWI",
+      "priority": 3
+    }
+  ]
+}

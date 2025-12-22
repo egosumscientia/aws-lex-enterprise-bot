@@ -7,64 +7,74 @@ param(
   [string]$AwsProfile
 )
 
+$ErrorActionPreference = "Stop"
+
 if (-not $BotAliasId -and -not $BotAliasName) {
   throw "Provide either -BotAliasId or -BotAliasName."
 }
 
-function Invoke-Aws {
-  param([string[]]$AwsCliArgs)
-  $psi = $AwsCliArgs
-  aws @psi
-}
-
 function Add-CommonArgs {
   param([string[]]$BaseArgs)
-  if ($Region) { $BaseArgs += @("--region", $Region) }
+  if ($Region)     { $BaseArgs += @("--region", $Region) }
   if ($AwsProfile) { $BaseArgs += @("--profile", $AwsProfile) }
   return $BaseArgs
 }
 
+# Resolve alias ID if needed
 if (-not $BotAliasId) {
   $listArgs = Add-CommonArgs @("lexv2-models", "list-bot-aliases", "--bot-id", $BotId)
-  $aliases = Invoke-Aws -AwsCliArgs $listArgs | ConvertFrom-Json
-  $resolved = $aliases.botAliasSummaries | Where-Object { $_.botAliasName -eq $BotAliasName } | Select-Object -First 1
+  $aliases = aws @listArgs | ConvertFrom-Json
+  $resolved = $aliases.botAliasSummaries |
+    Where-Object { $_.botAliasName -eq $BotAliasName } |
+    Select-Object -First 1
+
   if (-not $resolved) {
     throw "Bot alias named '$BotAliasName' not found for bot $BotId."
   }
   $BotAliasId = $resolved.botAliasId
 }
 
-$describeArgs = Add-CommonArgs @("lexv2-models", "describe-bot-alias", "--bot-id", $BotId, "--bot-alias-id", $BotAliasId)
-$alias = Invoke-Aws -AwsCliArgs $describeArgs | ConvertFrom-Json
+# Describe alias
+$describeArgs = Add-CommonArgs @(
+  "lexv2-models", "describe-bot-alias",
+  "--bot-id", $BotId,
+  "--bot-alias-id", $BotAliasId
+)
+$alias = aws @describeArgs | ConvertFrom-Json
 
-if ($alias.botVersion -eq $BotVersion) {
-  Write-Host "Alias $($alias.botAliasName) already points to version $BotVersion. Nothing to do."
-  exit 0
-}
+# Build locale settings (NO botVersion here)
+$localeSettings = @{
+  en_US = @{
+    enabled = $true
+  }
+} | ConvertTo-Json -Depth 5 -Compress
 
-$updateArgs = @("lexv2-models", "update-bot-alias",
+# Correct update call
+$updateArgs = @(
+  "lexv2-models", "update-bot-alias",
   "--bot-id", $BotId,
   "--bot-alias-id", $BotAliasId,
+  "--bot-alias-name", $alias.botAliasName,
   "--bot-version", $BotVersion,
-  "--bot-alias-name", $alias.botAliasName
+  "--bot-alias-locale-settings", $localeSettings
 )
 
-if ($alias.botAliasLocaleSettings) {
-  $localeJson = $alias.botAliasLocaleSettings | ConvertTo-Json -Depth 8
-  $updateArgs += @("--bot-alias-locale-settings", $localeJson)
-}
-
 if ($alias.conversationLogSettings) {
-  $convJson = $alias.conversationLogSettings | ConvertTo-Json -Depth 8
-  $updateArgs += @("--conversation-log-settings", $convJson)
+  $updateArgs += @(
+    "--conversation-log-settings",
+    ($alias.conversationLogSettings | ConvertTo-Json -Depth 8 -Compress)
+  )
 }
 
 if ($alias.sentimentAnalysisSettings) {
-  $sentimentJson = $alias.sentimentAnalysisSettings | ConvertTo-Json -Depth 4
-  $updateArgs += @("--sentiment-analysis-settings", $sentimentJson)
+  $updateArgs += @(
+    "--sentiment-analysis-settings",
+    ($alias.sentimentAnalysisSettings | ConvertTo-Json -Depth 4 -Compress)
+  )
 }
 
 $updateArgs = Add-CommonArgs $updateArgs
 
-$updated = Invoke-Aws -AwsCliArgs $updateArgs | ConvertFrom-Json
-Write-Host "Alias $($updated.botAliasName) updated to version $($updated.botVersion) with status $($updated.botAliasStatus)."
+$updated = aws @updateArgs | ConvertFrom-Json
+
+Write-Host "Alias $($updated.botAliasName) updated to version $($updated.botVersion). Status: $($updated.botAliasStatus)"
