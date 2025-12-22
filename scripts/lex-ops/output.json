@@ -1,1 +1,31 @@
-{"sessionState": {"sessionAttributes": {}, "originatingRequestId": null, "intent": {"name": "CheckOrderStatus_20251222113239454_2a24e6484c901651634d1a8bb7", "slots": {"order_id": {"value": {"originalValue": "demo-001", "interpretedValue": "demo-001", "resolvedValues": ["demo-001"]}}}, "state": "Fulfilled", "confirmationState": "None"}, "dialogAction": {"type": "Close"}}, "messages": [{"contentType": "PlainText", "content": "El pedido demo-001 está en estado IN_PROGRESS."}]}
+{
+    "sessionState": {
+        "sessionAttributes": {},
+        "originatingRequestId": null,
+        "intent": {
+            "name": "CheckOrderStatus_20251222113239454_2a24e6484c901651634d1a8bb7",
+            "slots": {
+                "order_id": {
+                    "value": {
+                        "originalValue": "demo-001",
+                        "interpretedValue": "demo-001",
+                        "resolvedValues": [
+                            "demo-001"
+                        ]
+                    }
+                }
+            },
+            "state": "Fulfilled",
+            "confirmationState": "None"
+        },
+        "dialogAction": {
+            "type": "Close"
+        }
+    },
+    "messages": [
+        {
+            "contentType": "PlainText",
+            "content": "El pedido demo-001 está en estado IN_PROGRESS."
+        }
+    ]
+}

@@ -1,0 +1,37 @@
+{
+  "sessionState": {
+    "sessionAttributes": {},
+    "originatingRequestId": null,
+    "intent": {
+      "name": "CreateOrder",
+      "slots": {
+        "location": {
+          "value": {
+            "originalValue": "Bogota"
+          }
+        },
+        "priority": {
+          "value": {
+            "originalValue": "high"
+          }
+        },
+        "service_type": {
+          "value": {
+            "originalValue": "delivery"
+          }
+        }
+      },
+      "state": "Fulfilled",
+      "confirmationState": "None"
+    },
+    "dialogAction": {
+      "type": "Close"
+    }
+  },
+  "messages": [
+    {
+      "contentType": "PlainText",
+      "content": "Pedido 80d9b514-bfd2-43f9-884b-25a6de1ca44b marcado como prioridad critica. Escalaremos a un agente humano."
+    }
+  ]
+}
